@@ -1,0 +1,49 @@
+# ===================================================
+# 校园失物招领管理系统 - 应用配置
+# ===================================================
+
+# ---- 服务器端口 ----
+server:
+  port: 8080
+
+# ---- Spring 基础配置 ----
+spring:
+  application:
+    name: Lost-Found-sys
+
+  # ---- 数据源配置 (MySQL 8.0+) ----
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/lost_found_db?useSSL=false&serverTimezone=Asia/Shanghai&characterEncoding=UTF-8&allowPublicKeyRetrieval=true
+    username: 你的数据库用户名
+    password: 你的数据库密码
+
+  # ---- Jackson JSON 序列化 ----
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+
+# ---- MyBatis 配置 (纯手写XML，非MyBatis-Plus) ----
+mybatis:
+  # 实体类别名扫描包
+  type-aliases-package: com.whut.lostfoundsys.model.entity
+  # XML映射文件位置
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    # 下划线转驼峰
+    map-underscore-to-camel-case: true
+    # SQL日志 (开发环境开启)
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# ---- JWT 令牌配置 ----
+jwt:
+  # 签名密钥 (HMAC-SHA256, 至少256位)
+  secret: 请替换为你的Base64编码密钥（至少256位）
+  # 令牌有效期 (秒) — 24小时
+  expiration: 86400
+
+# ---- 文件上传 ----
+file:
+  upload-dir: 请替换为你的上传目录绝对路径
+  max-size: 5242880

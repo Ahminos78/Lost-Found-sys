@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.whut.lostfoundsys.mapper.ClaimMapper">
+
+    <!-- 提交认领申请 -->
+    <insert id="insert" parameterType="com.whut.lostfoundsys.model.entity.ClaimApplication"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO claim_application (article_id, applicant_id, claim_reason,
+                                        proof_material, apply_state)
+        VALUES (#{articleId}, #{applicantId}, #{claimReason},
+                #{proofMaterial}, #{applyState})
+    </insert>
+
+    <!-- 认领详情（联表：物品信息 + 申请人信息） -->
+    <select id="selectById" resultType="com.whut.lostfoundsys.model.entity.ClaimApplication">
+        SELECT ca.*,
+               a.title        AS article_title,
+               a.article_type AS article_type,
+               u.nickname     AS applicant_name
+        FROM claim_application ca
+        LEFT JOIN lost_article a ON ca.article_id = a.id
+        LEFT JOIN sys_user u ON ca.applicant_id = u.id
+        WHERE ca.id = #{id}
+    </select>
+
+    <!-- 某物品的全部认领记录 -->
+    <select id="selectByArticleId" resultType="com.whut.lostfoundsys.model.entity.ClaimApplication">
+        SELECT ca.*,
+               u.nickname AS applicant_name
+        FROM claim_application ca
+        LEFT JOIN sys_user u ON ca.applicant_id = u.id
+        WHERE ca.article_id = #{articleId}
+        ORDER BY ca.create_time DESC
+    </select>
+
+    <!-- 待审核列表（联表：物品标题 + 申请人昵称） -->
+    <select id="selectPendingList" resultType="com.whut.lostfoundsys.model.entity.ClaimApplication">
+        SELECT ca.*,
+               a.title        AS article_title,
+               a.article_type AS article_type,
+               u.nickname     AS applicant_name
+        FROM claim_application ca
+        LEFT JOIN lost_article a ON ca.article_id = a.id
+        LEFT JOIN sys_user u ON ca.applicant_id = u.id
+        WHERE ca.apply_state = 'PENDING'
+        ORDER BY ca.create_time ASC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPending" resultType="long">
+        SELECT COUNT(*) FROM claim_application WHERE apply_state = 'PENDING'
+    </select>
+
+    <!-- 我的认领申请列表 -->
+    <select id="selectMyApplications" resultType="com.whut.lostfoundsys.model.entity.ClaimApplication">
+        SELECT ca.*,
+               a.title        AS article_title,
+               a.article_type AS article_type
+        FROM claim_application ca
+        LEFT JOIN lost_article a ON ca.article_id = a.id
+        WHERE ca.applicant_id = #{userId}
+        ORDER BY ca.create_time DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countMyApplications" resultType="long">
+        SELECT COUNT(*) FROM claim_application WHERE applicant_id = #{userId}
+    </select>
+
+    <!-- 审核：更新认领状态 + 审核信息 -->
+    <update id="updateReview">
+        UPDATE claim_application
+        SET apply_state    = #{state},
+            reviewer_id    = #{reviewerId},
+            review_time    = NOW(),
+            review_comment = #{comment}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 防重复申请：同一用户对同一物品的申请次数 -->
+    <select id="countByUserAndArticle" resultType="int">
+        SELECT COUNT(*) FROM claim_application
+        WHERE article_id   = #{articleId}
+          AND applicant_id = #{applicantId}
+    </select>
+
+    <!-- 我发布的物品收到的认领（联表） -->
+    <select id="selectClaimsToMe" resultType="com.whut.lostfoundsys.model.entity.ClaimApplication">
+        SELECT ca.*,
+               a.title        AS article_title,
+               a.article_type AS article_type,
+               u.nickname     AS applicant_name
+        FROM claim_application ca
+        LEFT JOIN lost_article a ON ca.article_id = a.id
+        LEFT JOIN sys_user u ON ca.applicant_id = u.id
+        WHERE a.publisher_id = #{userId}
+        ORDER BY ca.create_time DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countClaimsToMe" resultType="long">
+        SELECT COUNT(*)
+        FROM claim_application ca
+        LEFT JOIN lost_article a ON ca.article_id = a.id
+        WHERE a.publisher_id = #{userId}
+    </select>
+
+    <!-- 管理员：全部认领（按状态筛选） -->
+    <select id="selectAllList" resultType="com.whut.lostfoundsys.model.entity.ClaimApplication">
+        SELECT ca.*,
+               a.title        AS article_title,
+               a.article_type AS article_type,
+               u.nickname     AS applicant_name
+        FROM claim_application ca
+        LEFT JOIN lost_article a ON ca.article_id = a.id
+        LEFT JOIN sys_user u ON ca.applicant_id = u.id
+        <where>
+            <if test="status != null and status != ''">
+                AND ca.apply_state = #{status}
+            </if>
+        </where>
+        ORDER BY ca.create_time DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countAllList" resultType="long">
+        SELECT COUNT(*) FROM claim_application ca
+        <where>
+            <if test="status != null and status != ''">
+                AND ca.apply_state = #{status}
+            </if>
+        </where>
+    </select>
+
+    <!-- 管理员评价 -->
+    <update id="updateEndorsed">
+        UPDATE claim_application SET admin_endorsed = #{endorsed} WHERE id = #{id}
+    </update>
+
+</mapper>

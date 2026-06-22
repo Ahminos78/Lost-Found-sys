@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.whut.lostfoundsys.mapper.CategoryMapper">
+
+    <!-- 查询所有分类 -->
+    <select id="selectAll" resultType="com.whut.lostfoundsys.model.entity.GoodsCategory">
+        SELECT id, category_name, description, sort_value, create_time
+        FROM goods_category
+        ORDER BY sort_value ASC
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultType="com.whut.lostfoundsys.model.entity.GoodsCategory">
+        SELECT id, category_name, description, sort_value, create_time
+        FROM goods_category
+        WHERE id = #{id}
+    </select>
+
+    <!-- 插入分类 -->
+    <insert id="insert" parameterType="com.whut.lostfoundsys.model.entity.GoodsCategory"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO goods_category (category_name, description, sort_value)
+        VALUES (#{categoryName}, #{description}, #{sortValue})
+    </insert>
+
+    <!-- 更新分类 -->
+    <update id="update" parameterType="com.whut.lostfoundsys.model.entity.GoodsCategory">
+        UPDATE goods_category
+        <set>
+            <if test="categoryName != null">category_name = #{categoryName},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="sortValue != null">sort_value = #{sortValue},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除分类 -->
+    <delete id="deleteById">
+        DELETE FROM goods_category WHERE id = #{id}
+    </delete>
+
+    <!-- 统计分类下的物品数量 -->
+    <select id="countArticlesByCategory" resultType="int">
+        SELECT COUNT(*) FROM lost_article WHERE category_id = #{categoryId}
+    </select>
+
+</mapper>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.whut.lostfoundsys.mapper.ReportMapper">
+
+    <select id="selectById" resultType="com.whut.lostfoundsys.model.entity.Report">
+        SELECT * FROM report WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO report (reporter_id, target_type, target_id, reason, status)
+        VALUES (#{reporterId}, #{targetType}, #{targetId}, #{reason}, 'PENDING')
+    </insert>
+
+    <select id="selectPending" resultType="com.whut.lostfoundsys.model.entity.Report">
+        SELECT r.*, u.nickname AS reporter_name
+        FROM report r LEFT JOIN sys_user u ON r.reporter_id = u.id
+        WHERE r.status = 'PENDING' ORDER BY r.create_time ASC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPending" resultType="long">
+        SELECT COUNT(*) FROM report WHERE status = 'PENDING'
+    </select>
+
+    <update id="handleReport">
+        UPDATE report SET status = #{status}, handled_by = #{handledBy},
+                          handle_comment = #{comment}, update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.whut.lostfoundsys.mapper.ArticleMapper">
+
+    <!-- ==================== 插入 ==================== -->
+    <insert id="insert" parameterType="com.whut.lostfoundsys.model.entity.LostArticle"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO lost_article (article_type, title, description, category_id,
+                                  picture_urls, location_info, happened_at,
+                                  contact_person, contact_tel, contact_qq, contact_wx,
+                                  article_state, publisher_id, expiry_time)
+        VALUES (#{articleType}, #{title}, #{description}, #{categoryId},
+                #{pictureUrls}, #{locationInfo}, #{happenedAt},
+                #{contactPerson}, #{contactTel}, #{contactQq}, #{contactWx},
+                #{articleState}, #{publisherId}, #{expiryTime})
+    </insert>
+
+    <!-- ==================== 联表查询 ==================== -->
+    <select id="selectById" resultType="com.whut.lostfoundsys.model.entity.LostArticle">
+        SELECT a.*,
+               c.category_name AS category_name,
+               u.nickname      AS publisher_name
+        FROM lost_article a
+        LEFT JOIN goods_category c ON a.category_id = c.id
+        LEFT JOIN sys_user u ON a.publisher_id = u.id
+        WHERE a.id = #{id}
+    </select>
+
+    <!-- ==================== 动态分页列表 ==================== -->
+    <select id="selectArticleList" resultType="com.whut.lostfoundsys.model.entity.LostArticle">
+        SELECT a.*,
+               c.category_name AS category_name,
+               u.nickname      AS publisher_name
+        FROM lost_article a
+        LEFT JOIN goods_category c ON a.category_id = c.id
+        LEFT JOIN sys_user u ON a.publisher_id = u.id
+        <where>
+            <if test="type != null and type != ''">
+                AND a.article_type = #{type}
+            </if>
+            <if test="status != null and status != ''">
+                AND a.article_state = #{status}
+            </if>
+            <if test="categoryId != null">
+                AND a.category_id = #{categoryId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (a.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR a.description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="location != null and location != ''">
+                AND a.location_info LIKE CONCAT('%', #{location}, '%')
+            </if>
+        </where>
+        ORDER BY u.reputation DESC, a.create_time DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <!-- ==================== 列表计数==================== -->
+    <select id="countArticleList" resultType="long">
+        SELECT COUNT(*)
+        FROM lost_article a
+        <where>
+            <if test="type != null and type != ''">
+                AND a.article_type = #{type}
+            </if>
+            <if test="status != null and status != ''">
+                AND a.article_state = #{status}
+            </if>
+            <if test="categoryId != null">
+                AND a.category_id = #{categoryId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (a.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR a.description LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="location != null and location != ''">
+                AND a.location_info LIKE CONCAT('%', #{location}, '%')
+            </if>
+        </where>
+    </select>
+
+    <!-- ==================== 我的发布列表 ==================== -->
+    <select id="selectMyArticles" resultType="com.whut.lostfoundsys.model.entity.LostArticle">
+        SELECT a.*,
+               c.category_name AS category_name,
+               u.nickname      AS publisher_name
+        FROM lost_article a
+        LEFT JOIN goods_category c ON a.category_id = c.id
+        LEFT JOIN sys_user u ON a.publisher_id = u.id
+        WHERE a.publisher_id = #{userId}
+        <if test="type != null and type != ''">
+            AND a.article_type = #{type}
+        </if>
+        ORDER BY a.create_time DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countMyArticles" resultType="long">
+        SELECT COUNT(*) FROM lost_article
+        WHERE publisher_id = #{userId}
+        <if test="type != null and type != ''">
+            AND article_type = #{type}
+        </if>
+    </select>
+
+    <!-- ==================== 更新物品（动态SET） ==================== -->
+    <update id="update" parameterType="com.whut.lostfoundsys.model.entity.LostArticle">
+        UPDATE lost_article
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="pictureUrls != null">picture_urls = #{pictureUrls},</if>
+            <if test="locationInfo != null">location_info = #{locationInfo},</if>
+            <if test="happenedAt != null">happened_at = #{happenedAt},</if>
+            <if test="contactPerson != null">contact_person = #{contactPerson},</if>
+            <if test="contactTel != null">contact_tel = #{contactTel},</if>
+            <if test="contactQq != null">contact_qq = #{contactQq},</if>
+            <if test="contactWx != null">contact_wx = #{contactWx},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- ==================== 删除 ==================== -->
+    <delete id="deleteById">
+        DELETE FROM lost_article WHERE id = #{id}
+    </delete>
+
+    <!-- ==================== 更新物品状态 ==================== -->
+    <update id="updateState">
+        UPDATE lost_article
+        SET article_state = #{state}
+        <if test="claimantId != null">, claimant_id = #{claimantId}</if>
+        WHERE id = #{id}
+    </update>
+
+    <!-- ==================== 24小时重复发布检测 ==================== -->
+    <select id="countRecentDuplicate" resultType="int">
+        SELECT COUNT(*)
+        FROM lost_article
+        WHERE publisher_id = #{userId}
+          AND article_type = #{type}
+          AND title = #{title}
+          AND create_time >= NOW() - INTERVAL 24 HOUR
+    </select>
+
+    <!-- ==================== 批量过期（定时任务调用） ==================== -->
+    <update id="batchExpire">
+        UPDATE lost_article
+        SET article_state = 'EXPIRED'
+        WHERE article_state = 'PENDING'
+          AND expiry_time IS NOT NULL
+          AND expiry_time &lt;= NOW()
+    </update>
+
+    <!-- ==================== 查询过期物品 ==================== -->
+    <select id="selectExpiredPending" resultType="com.whut.lostfoundsys.model.entity.LostArticle">
+        SELECT * FROM lost_article
+        WHERE article_state = 'PENDING'
+          AND expiry_time IS NOT NULL
+          AND expiry_time &lt;= NOW()
+    </select>
+
+</mapper>
